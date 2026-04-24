@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "server/index.js", "use": "@vercel/node" },
+    { "src": "client/index.html", "use": "@vercel/static" }
+  ],
+  "routes": [
+    { "src": "/bfhl", "dest": "server/index.js" },
+    { "src": "/(.*)", "dest": "client/index.html" }
+  ]
+}

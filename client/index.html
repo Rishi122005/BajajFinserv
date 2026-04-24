@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BFHL Node Hierarchy Explorer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --card: #1a1a26;
+      --border: rgba(255,255,255,0.07);
+      --accent: #6c63ff;
+      --accent2: #a78bfa;
+      --green: #34d399;
+      --red: #f87171;
+      --yellow: #fbbf24;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --radius: 14px;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      padding: 2rem 2rem 1rem;
+      text-align: center;
+      background: linear-gradient(135deg, #0f0f1a 0%, #1a1025 100%);
+      border-bottom: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+    header::before {
+      content: '';
+      position: absolute;
+      top: -60px; left: 50%; transform: translateX(-50%);
+      width: 400px; height: 200px;
+      background: radial-gradient(ellipse, rgba(108,99,255,0.25) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    header h1 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #a78bfa, #6c63ff, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+    header p { color: var(--muted); margin-top: 0.4rem; font-size: 0.95rem; }
+
+    /* ── Main Layout ── */
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    /* ── Input Card ── */
+    .input-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      margin-bottom: 2rem;
+    }
+    .input-card label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent2);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.75rem;
+    }
+    textarea {
+      width: 100%;
+      background: #0d0d16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'Inter', monospace;
+      font-size: 0.92rem;
+      padding: 1rem;
+      resize: vertical;
+      min-height: 120px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    textarea:focus { border-color: var(--accent); }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 0.5rem; }
+
+    .btn-row { display: flex; gap: 0.75rem; margin-top: 1.25rem; flex-wrap: wrap; }
+    button {
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1.5rem;
+      transition: all 0.2s;
+    }
+    #submitBtn {
+      background: linear-gradient(135deg, #6c63ff, #a78bfa);
+      color: #fff;
+      flex: 1;
+    }
+    #submitBtn:hover { opacity: 0.88; transform: translateY(-1px); }
+    #submitBtn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    #clearBtn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    #clearBtn:hover { color: var(--text); }
+    #sampleBtn {
+      background: var(--surface);
+      color: var(--accent2);
+      border: 1px solid rgba(167,139,250,0.25);
+    }
+    #sampleBtn:hover { background: rgba(167,139,250,0.1); }
+
+    /* ── Error Banner ── */
+    #errorBanner {
+      display: none;
+      background: rgba(248,113,113,0.12);
+      border: 1px solid rgba(248,113,113,0.3);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      color: var(--red);
+      margin-bottom: 1.5rem;
+      font-size: 0.9rem;
+    }
+
+    /* ── Results ── */
+    #results { display: none; }
+
+    .section-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── Identity Row ── */
+    .identity-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .id-chip {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+    }
+    .id-chip .id-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .id-chip .id-value { font-size: 0.9rem; font-weight: 600; color: var(--accent2); margin-top: 0.2rem; word-break: break-all; }
+
+    /* ── Summary Card ── */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem;
+      text-align: center;
+    }
+    .stat-card .stat-val { font-size: 2rem; font-weight: 800; line-height: 1; }
+    .stat-card .stat-lbl { font-size: 0.75rem; color: var(--muted); margin-top: 0.35rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-trees .stat-val { color: var(--green); }
+    .stat-cycles .stat-val { color: var(--red); }
+    .stat-root .stat-val { color: var(--accent2); font-size: 1.5rem; }
+
+    /* ── Hierarchy Cards ── */
+    #hierarchyList { display: grid; gap: 1rem; margin-bottom: 1.5rem; }
+    .h-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .h-card:hover { border-color: rgba(108,99,255,0.4); }
+    .h-card.cycle { border-color: rgba(248,113,113,0.2); }
+    .h-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .h-root-label {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .root-badge {
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 1rem;
+    }
+    .root-badge.tree-badge { background: rgba(52,211,153,0.15); color: var(--green); border: 1px solid rgba(52,211,153,0.3); }
+    .root-badge.cycle-badge { background: rgba(248,113,113,0.15); color: var(--red); border: 1px solid rgba(248,113,113,0.3); }
+    .h-root-text .root-name { font-size: 1rem; font-weight: 700; }
+    .h-root-text .root-meta { font-size: 0.78rem; color: var(--muted); margin-top: 0.1rem; }
+    .h-tags { display: flex; gap: 0.5rem; align-items: center; }
+    .tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.25rem 0.6rem;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .tag-tree { background: rgba(52,211,153,0.1); color: var(--green); border: 1px solid rgba(52,211,153,0.2); }
+    .tag-cycle { background: rgba(248,113,113,0.1); color: var(--red); border: 1px solid rgba(248,113,113,0.2); }
+    .tag-depth { background: rgba(108,99,255,0.1); color: var(--accent2); border: 1px solid rgba(108,99,255,0.2); }
+    .chevron { color: var(--muted); font-size: 0.9rem; transition: transform 0.25s; }
+    .chevron.open { transform: rotate(180deg); }
+
+    .h-body {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.35s ease;
+    }
+    .h-body.open { max-height: 1000px; }
+    .h-body-inner {
+      padding: 0 1.25rem 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+    .tree-view {
+      background: #0d0d16;
+      border-radius: 10px;
+      padding: 1rem;
+      margin-top: 0.75rem;
+      font-family: monospace;
+      font-size: 0.88rem;
+      line-height: 1.8;
+      overflow-x: auto;
+      white-space: pre;
+      color: #c4b5fd;
+    }
+    .cycle-msg {
+      margin-top: 0.75rem;
+      background: rgba(248,113,113,0.07);
+      border: 1px solid rgba(248,113,113,0.15);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      color: var(--red);
+      font-size: 0.88rem;
+      text-align: center;
+    }
+
+    /* ── Tags Rows ── */
+    .tags-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .entry-tag {
+      font-size: 0.82rem;
+      padding: 0.3rem 0.75rem;
+      border-radius: 6px;
+      font-family: monospace;
+      font-weight: 500;
+    }
+    .entry-invalid { background: rgba(248,113,113,0.12); color: var(--red); border: 1px solid rgba(248,113,113,0.25); }
+    .entry-dup { background: rgba(251,191,36,0.12); color: var(--yellow); border: 1px solid rgba(251,191,36,0.25); }
+
+    .empty-msg { color: var(--muted); font-size: 0.85rem; font-style: italic; }
+
+    /* ── Raw JSON toggle ── */
+    .raw-toggle {
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.35rem 0.75rem;
+      cursor: pointer;
+      margin-bottom: 0.75rem;
+    }
+    .raw-toggle:hover { color: var(--text); }
+    #rawJson {
+      display: none;
+      background: #0d0d16;
+      border-radius: 10px;
+      padding: 1rem;
+      font-family: monospace;
+      font-size: 0.82rem;
+      color: #a5f3fc;
+      overflow-x: auto;
+      white-space: pre;
+      max-height: 400px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+    }
+
+    /* ── Loader ── */
+    .loader {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 0.5rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 600px) {
+      header h1 { font-size: 1.5rem; }
+      .summary-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⬡ Node Hierarchy Explorer</h1>
+  <p>SRM Full Stack Engineering Challenge — POST /bfhl</p>
+</header>
+
+<main>
+  <div class="input-card">
+    <label for="nodeInput">Node Edges (comma or newline separated)</label>
+    <textarea id="nodeInput" placeholder='e.g. A->B, A->C, B->D, X->Y, Y->Z, Z->X'></textarea>
+    <p class="hint">Format: <code>X->Y</code> where X and Y are single uppercase letters (A–Z). Separate multiple edges with commas or new lines.</p>
+    <div class="btn-row">
+      <button id="sampleBtn">Load Sample</button>
+      <button id="submitBtn">Submit →</button>
+      <button id="clearBtn">Clear</button>
+    </div>
+  </div>
+
+  <div id="errorBanner"></div>
+
+  <div id="results">
+    <div class="section-title">Identity</div>
+    <div class="identity-row" id="identityRow"></div>
+
+    <div class="section-title">Summary</div>
+    <div class="summary-grid" id="summaryGrid"></div>
+
+    <div class="section-title">Hierarchies</div>
+    <div id="hierarchyList"></div>
+
+    <div class="section-title">Invalid Entries</div>
+    <div class="tags-row" id="invalidList"></div>
+
+    <div class="section-title">Duplicate Edges</div>
+    <div class="tags-row" id="dupList"></div>
+
+    <div class="section-title">Raw Response</div>
+    <button class="raw-toggle" id="rawToggle">Show JSON</button>
+    <div id="rawJson"></div>
+  </div>
+</main>
+
+<script>
+  // file:// or localhost → dev server; otherwise same-origin (Vercel/Render)
+  const API_URL = (window.location.protocol === 'file:' ||
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1')
+    ? 'http://localhost:3001/bfhl'
+    : '/bfhl';
+
+  const SAMPLE = [
+    "A->B","A->C","B->D","C->E","E->F",
+    "X->Y","Y->Z","Z->X",
+    "P->Q","Q->R",
+    "G->H","G->H","G->I",
+    "hello","1->2","A->"
+  ].join(', ');
+
+  document.getElementById('sampleBtn').onclick = () => {
+    document.getElementById('nodeInput').value = SAMPLE;
+  };
+  document.getElementById('clearBtn').onclick = () => {
+    document.getElementById('nodeInput').value = '';
+    document.getElementById('results').style.display = 'none';
+    document.getElementById('errorBanner').style.display = 'none';
+  };
+
+  document.getElementById('submitBtn').onclick = async () => {
+    const raw = document.getElementById('nodeInput').value.trim();
+    if (!raw) return;
+
+    // Parse input: split by comma or newline
+    const data = raw.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="loader"></span>Processing...';
+    document.getElementById('errorBanner').style.display = 'none';
+    document.getElementById('results').style.display = 'none';
+
+    try {
+      const resp = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data })
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}: ${resp.statusText}`);
+      const json = await resp.json();
+      renderResults(json);
+    } catch (e) {
+      const eb = document.getElementById('errorBanner');
+      eb.style.display = 'block';
+      eb.textContent = '⚠ API Error: ' + e.message;
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = 'Submit →';
+    }
+  };
+
+  // ── Raw JSON toggle ──────────────────────────────────────────────────────
+  let rawVisible = false;
+  document.getElementById('rawToggle').onclick = () => {
+    rawVisible = !rawVisible;
+    document.getElementById('rawJson').style.display = rawVisible ? 'block' : 'none';
+    document.getElementById('rawToggle').textContent = rawVisible ? 'Hide JSON' : 'Show JSON';
+  };
+
+  // ── Render ───────────────────────────────────────────────────────────────
+  function renderResults(d) {
+    // Identity
+    document.getElementById('identityRow').innerHTML = [
+      ['User ID', d.user_id],
+      ['Email', d.email_id],
+      ['Roll Number', d.college_roll_number]
+    ].map(([l, v]) => `
+      <div class="id-chip">
+        <div class="id-label">${l}</div>
+        <div class="id-value">${v}</div>
+      </div>`).join('');
+
+    // Summary
+    document.getElementById('summaryGrid').innerHTML = `
+      <div class="stat-card stat-trees">
+        <div class="stat-val">${d.summary.total_trees}</div>
+        <div class="stat-lbl">Valid Trees</div>
+      </div>
+      <div class="stat-card stat-cycles">
+        <div class="stat-val">${d.summary.total_cycles}</div>
+        <div class="stat-lbl">Cyclic Groups</div>
+      </div>
+      <div class="stat-card stat-root">
+        <div class="stat-val">${d.summary.largest_tree_root || '—'}</div>
+        <div class="stat-lbl">Deepest Root</div>
+      </div>`;
+
+    // Hierarchies
+    const hl = document.getElementById('hierarchyList');
+    hl.innerHTML = '';
+    d.hierarchies.forEach((h, i) => {
+      const isCycle = !!h.has_cycle;
+      const card = document.createElement('div');
+      card.className = 'h-card' + (isCycle ? ' cycle' : '');
+      card.innerHTML = `
+        <div class="h-header" onclick="toggleCard(${i})">
+          <div class="h-root-label">
+            <div class="root-badge ${isCycle ? 'cycle-badge' : 'tree-badge'}">${h.root}</div>
+            <div class="h-root-text">
+              <div class="root-name">Root: <strong>${h.root}</strong></div>
+              <div class="root-meta">${isCycle ? 'Cyclic group' : `Depth: ${h.depth} node${h.depth !== 1 ? 's' : ''}`}</div>
+            </div>
+          </div>
+          <div class="h-tags">
+            ${isCycle ? '<span class="tag tag-cycle">⟳ Cycle</span>' : `<span class="tag tag-tree">✓ Tree</span><span class="tag tag-depth">d=${h.depth}</span>`}
+            <span class="chevron" id="chev-${i}">▾</span>
+          </div>
+        </div>
+        <div class="h-body" id="body-${i}">
+          <div class="h-body-inner">
+            ${isCycle
+              ? `<div class="cycle-msg">🔄 Cycle detected — no tree structure available</div>`
+              : `<div class="tree-view">${renderTreeASCII(h.tree, h.root)}</div>`}
+          </div>
+        </div>`;
+      hl.appendChild(card);
+    });
+
+    // Invalid entries
+    const il = document.getElementById('invalidList');
+    il.innerHTML = d.invalid_entries.length
+      ? d.invalid_entries.map(e => `<span class="entry-tag entry-invalid">${escHtml(e) || '(empty)'}</span>`).join('')
+      : '<span class="empty-msg">None</span>';
+
+    // Duplicate edges
+    const dl = document.getElementById('dupList');
+    dl.innerHTML = d.duplicate_edges.length
+      ? d.duplicate_edges.map(e => `<span class="entry-tag entry-dup">${escHtml(e)}</span>`).join('')
+      : '<span class="empty-msg">None</span>';
+
+    // Raw
+    document.getElementById('rawJson').textContent = JSON.stringify(d, null, 2);
+    rawVisible = false;
+    document.getElementById('rawJson').style.display = 'none';
+    document.getElementById('rawToggle').textContent = 'Show JSON';
+
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function toggleCard(i) {
+    const body = document.getElementById(`body-${i}`);
+    const chev = document.getElementById(`chev-${i}`);
+    body.classList.toggle('open');
+    chev.classList.toggle('open');
+  }
+
+  function escHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function renderTreeASCII(treeObj, rootKey, prefix = '', isLast = true) {
+    const children = treeObj[rootKey] ? Object.keys(treeObj[rootKey]) : [];
+    let lines = (prefix === '' ? '' : prefix + (isLast ? '└── ' : '├── ')) + rootKey + '\n';
+    const newPrefix = prefix + (prefix === '' ? '' : (isLast ? '    ' : '│   '));
+    children.forEach((child, idx) => {
+      const last = idx === children.length - 1;
+      lines += renderTreeASCII(treeObj[rootKey], child, newPrefix, last);
+    });
+    return lines;
+  }
+</script>
+</body>
+</html>
